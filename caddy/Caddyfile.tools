@@ -1,0 +1,19 @@
+# Caddyfile - tooling VPS
+# Fronts the public status page (Uptime Kuma) and the log-receiver.
+# Auto-TLS via Let's Encrypt (HTTP/TLS challenge). Origin apps bind to localhost.
+
+# Public status page. Root redirects to the default status view.
+status.example.com {
+	redir / /status/default 302
+	reverse_proxy localhost:3001
+}
+
+# Uptime Kuma admin (same backend; also reachable over the tailnet).
+ukuma.example.com {
+	reverse_proxy localhost:3001
+}
+
+# Application log-receiver endpoint.
+logs.example.com {
+	reverse_proxy localhost:8100
+}

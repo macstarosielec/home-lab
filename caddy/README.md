@@ -10,6 +10,7 @@ placeholders.
 |------|------|-------|
 | `Caddyfile.home` | Home server | Cloudflare DNS-01 wildcard auto-TLS for `*.example.com` |
 | `Caddyfile.cloud` | Production VPS | `handle_path /api/*` split: API container + static web on one hostname |
+| `Caddyfile.tools` | Tooling VPS | Public status page (Uptime Kuma) + log-receiver |
 
 ## Home server: DNS-01 wildcard auto-TLS
 
@@ -61,3 +62,19 @@ clean routes while the same hostname also serves the static web bundle. Several
 API containers each listen on `:8000` internally and map to distinct host ports.
 See [`../docs/architecture.md`](../docs/architecture.md) for the request-flow
 diagram.
+
+## Tooling VPS: status page and logs
+
+[`Caddyfile.tools`](Caddyfile.tools) is the simplest of the three: a public Uptime
+Kuma status page and the log-receiver, each a plain `reverse_proxy` to a localhost
+port, with auto-TLS over the HTTP/TLS challenge.
+
+```
+status.example.com {
+    redir / /status/default 302
+    reverse_proxy localhost:3001
+}
+logs.example.com {
+    reverse_proxy localhost:8100
+}
+```
