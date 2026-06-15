@@ -1,0 +1,21 @@
+<!--
+  Wazuh manager integration block.
+
+  Goes inside <ossec_config> in the manager's ossec.conf, before the closing
+  </ossec_config>. Fires on any alert at <level> or above and POSTs it as JSON
+  to the webhook receiver.
+
+  NOTE: <hook_url> alone is NOT enough. Wazuh also needs a physical executable
+  in /var/ossec/integrations/ named to match <name> (here: custom-ai). See the
+  custom-ai bridge script in this directory.
+
+  The manager runs in Docker and cannot reach the host as localhost or
+  host.docker.internal (the latter does not resolve in this image). Point the
+  hook at the Docker network gateway, which routes to the receiver on the host.
+-->
+<integration>
+  <name>custom-ai</name>
+  <hook_url>http://<DOCKER_GW_IP>:5000/webhook</hook_url>
+  <level>7</level>
+  <alert_format>json</alert_format>
+</integration>

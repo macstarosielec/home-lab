@@ -1,0 +1,13 @@
+#!/bin/bash
+# Wazuh integration bridge for custom-ai.
+#
+# Wazuh invokes this from /var/ossec/integrations/ when an alert matches the
+# <integration> block. Wazuh passes the path to a JSON alert file as $1; we POST
+# it to the receiver. Install as /var/ossec/integrations/custom-ai inside the
+# manager container, chmod 750, owner root:wazuh.
+#
+# The receiver runs on the host; the manager (in Docker) reaches it via the
+# Docker network gateway.
+curl -s -X POST "http://<DOCKER_GW_IP>:5000/webhook" \
+  -H "Content-Type: application/json" \
+  -d @"$1" > /dev/null 2>&1

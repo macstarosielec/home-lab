@@ -1,0 +1,34 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+*.local
+secrets/
+credentials.md
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+*-password
+.restic-password
+
+# Caddy runtime / issued certs
+caddy_data/
+caddy_config/
+
+# OS cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs & dumps
+*.log
+*.sql
+*.dump

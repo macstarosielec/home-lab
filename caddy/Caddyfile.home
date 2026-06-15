@@ -1,0 +1,32 @@
+# Home server Caddyfile (sanitized).
+#
+# One Caddy instance fronts every home service on an *.example.com subdomain.
+# Certs are issued over the Cloudflare DNS-01 challenge, so no service is ever
+# exposed for an HTTP-01 challenge and the wildcard works without per-host certs.
+#
+# Caddy runs in Docker with network_mode: host, so `localhost:PORT` reaches the
+# host-published app ports (each bound to 127.0.0.1). The Cloudflare API token is
+# read from the environment - never inlined.
+
+{
+    email <ACME_EMAIL>
+    acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+}
+
+ai.example.com {
+    reverse_proxy localhost:3000
+}
+
+search.example.com {
+    reverse_proxy localhost:8888
+}
+
+wazuh.example.com {
+    # Wazuh dashboard serves self-signed TLS on 5601. Caddy presents a valid
+    # public cert to the browser and skips verification on the internal hop only.
+    reverse_proxy https://localhost:5601 {
+        transport http {
+            tls_insecure_skip_verify
+        }
+    }
+}

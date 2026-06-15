@@ -1,0 +1,14 @@
+[Unit]
+Description=Wazuh AI Alert Analyzer
+After=network.target ollama.service
+
+[Service]
+Type=simple
+User=<SERVICE_USER>
+EnvironmentFile=/etc/wazuh-ai/env
+ExecStart=/opt/wazuh-ai/venv/bin/python3 /opt/wazuh-ai/analyzer.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
