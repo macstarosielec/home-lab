@@ -1,0 +1,84 @@
+# Production VPS Caddyfile (sanitized).
+#
+# One Caddy instance fronts every cloud service. The pattern that repeats on each
+# API host: handle_path /api/* strips the prefix and proxies to a FastAPI/uvicorn
+# container on a host port; everything else serves the static web bundle from
+# /var/www. So one hostname serves both the API and its single-page front-end.
+#
+# Each API container listens on :8000 internally and is mapped to a distinct host
+# port (8000, 8002, ...). Staging APIs live on 900X behind HTTP basic auth.
+# Certs are Let's Encrypt, issued automatically by Caddy. No secrets inlined:
+# the basic-auth hash below is a placeholder.
+
+# --- Suite landing page (static only) ---
+www.example.com, example.com {
+	header {
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	handle /_next/static/* {
+		root * /var/www/suite-landing
+		file_server
+	}
+	handle {
+		root * /var/www/suite-landing
+		file_server
+		try_files {path} {path}.html /index.html
+	}
+}
+
+# --- API host: /api/* -> FastAPI container, everything else -> static web ---
+# handle_path STRIPS the /api prefix, so the app sees clean routes (e.g. /v1/...)
+# while the same hostname also serves the static bundle. This is the core pattern.
+salary.example.com {
+	handle_path /api/* {
+		reverse_proxy localhost:8000          # FastAPI / uvicorn container (host port 8000)
+	}
+	handle /_next/static/* {
+		root * /var/www/salary-web
+		file_server
+	}
+	handle {
+		root * /var/www/salary-web
+		file_server
+		try_files {path} {path}.html /index.html
+	}
+}
+
+# --- A second API on the same pattern, different host port ---
+cost.example.com {
+	handle_path /api/* {
+		reverse_proxy localhost:8002
+	}
+	handle /_next/static/* {
+		root * /var/www/cost-web
+		file_server
+	}
+	handle {
+		root * /var/www/cost-web
+		file_server
+		try_files {path} {path}.html /index.html
+	}
+}
+
+# --- Analytics (static-fronted internal service) ---
+analytics.example.com {
+	reverse_proxy localhost:3333
+}
+
+# --- Staging: same split, gated behind HTTP basic auth, on 900X host ports ---
+staging-api.example.com {
+	handle_path /api/* {
+		reverse_proxy localhost:9000
+	}
+	handle {
+		basic_auth {
+			# Placeholder bcrypt hash - real value is set on the host, never committed.
+			staging <BCRYPT_HASH>
+		}
+		respond "Staging API" 200
+	}
+}

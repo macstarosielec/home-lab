@@ -9,6 +9,7 @@ placeholders.
 | File | Host | Notes |
 |------|------|-------|
 | `Caddyfile.home` | Home server | Cloudflare DNS-01 wildcard auto-TLS for `*.example.com` |
+| `Caddyfile.cloud` | Production VPS | `handle_path /api/*` split: API container + static web on one hostname |
 
 ## Home server: DNS-01 wildcard auto-TLS
 
@@ -40,8 +41,8 @@ Adding a service is two steps: publish its port on `127.0.0.1`, add a
 
 ## Cloud: the `handle_path /api/*` pattern
 
-The cloud VPS Caddyfiles are not checked in yet (later pass), but the shape is
-worth noting. Each production host runs one Caddy that splits API from static:
+The cloud Caddyfile is in [`Caddyfile.cloud`](Caddyfile.cloud). Each production
+host runs one Caddy that splits API from static:
 
 ```
 api.example.com {

@@ -1,0 +1,52 @@
+# Open WebUI - the private chat front-end over local Ollama (sanitized).
+#
+# Ollama itself is NOT in this compose. It runs natively under systemd on the host
+# for direct GPU access; Open WebUI reaches it on the host gateway. See the AI-stack
+# notes in ../../docs/ai-stack.md and ADR 0003.
+#
+# The web port binds to 127.0.0.1 only - Caddy (on the host network) is the sole
+# ingress and fronts this at ai.example.com. Nothing here is published off-box.
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 bind: only Caddy on the host can reach it.
+      - "127.0.0.1:3000:8080"
+    volumes:
+      - ./data:/app/backend/data
+    environment:
+      # Ollama runs on the host under systemd, reached via the host gateway.
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - WEBUI_AUTH=true
+      - WEBUI_NAME=Home AI
+      - WEBUI_SECRET_KEY=${WEBUI_SECRET_KEY}
+      # Web-search page loading is handed to a headless Playwright service.
+      - PLAYWRIGHT_WS_URI=ws://playwright:3000
+      - RAG_WEB_LOADER_ENGINE=playwright
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - playwright
+    networks:
+      - internal
+      - ai-stack
+
+  # Headless browser used by Open WebUI to fetch and render search-result pages.
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.58.0-noble
+    container_name: playwright
+    restart: unless-stopped
+    command: /bin/sh -c "npx -y playwright@1.58.0 run-server --port 3000 --host 0.0.0.0"
+    networks:
+      - internal
+
+networks:
+  # Private to this stack (Open WebUI <-> Playwright).
+  internal: {}
+  # Shared network that also carries SearXNG, so Open WebUI can reach the search
+  # backend by container name. Declared external so both stacks can join it.
+  ai-stack:
+    external: true

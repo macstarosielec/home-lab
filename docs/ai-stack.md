@@ -4,6 +4,8 @@ Local LLMs on the GPU, fronted by a private chat UI with live web search. No
 per-token cost and no queries leaving the network. Ollama serves models, Open
 WebUI is the front-end, and SearXNG is the web-search backend.
 
+![Open WebUI: the private chat UI over local Ollama models](../assets/open-webui.png)
+
 ## Contents
 
 - [Layout](#layout)

@@ -1,0 +1,22 @@
+# Uptime Kuma - availability monitoring / public status page (sanitized).
+#
+# Runs on the tooling VPS, deliberately off the production box. Caddy on that host
+# fronts it at status.example.com. State is a SQLite DB in the volume - no external
+# dependency for the tool whose job is to keep working when other things do not.
+# See ../../docs/monitoring.md.
+
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 bind: only Caddy on the host can reach it.
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - ./data:/app/data
+    networks:
+      - internal
+
+networks:
+  internal: {}

@@ -1,0 +1,44 @@
+# SearXNG - self-hosted meta-search, the web-search backend for Open WebUI (sanitized).
+#
+# Open WebUI calls this over the shared `ai-stack` network by container name
+# (http://searxng:8080), so search queries never leave the host to a third-party
+# API. The public-facing port binds to 127.0.0.1 only; Caddy fronts it at
+# search.example.com. See ../../docs/ai-stack.md.
+
+services:
+  # Valkey (Redis-compatible) cache that SearXNG uses for rate-limiting and results.
+  redis:
+    image: docker.io/valkey/valkey:8-alpine
+    container_name: searxng-redis
+    command: valkey-server --save 30 1 --loglevel warning
+    restart: unless-stopped
+    volumes:
+      - ./redis-data:/data
+    networks:
+      - searxng
+
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 bind: only Caddy on the host can reach it.
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./config:/etc/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=https://search.example.com/
+      - INSTANCE_NAME=Home Search
+    depends_on:
+      - redis
+    networks:
+      - searxng
+      - ai-stack
+
+networks:
+  # Private to this stack (SearXNG <-> its Valkey cache).
+  searxng:
+    name: searxng
+  # Shared with the Open WebUI stack so the two talk by container name.
+  ai-stack:
+    external: true

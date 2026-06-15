@@ -10,6 +10,7 @@ and is documented separately in [`wazuh.md`](wazuh.md).
 - [SSH over Tailscale only](#ssh-over-tailscale-only)
 - [Firewall (UFW)](#firewall-ufw)
 - [The Docker-bypasses-UFW gotcha](#the-docker-bypasses-ufw-gotcha)
+- [When hardening bit back: container to host](#when-hardening-bit-back-container-to-host)
 - [fail2ban](#fail2ban)
 - [Patching and vulnerability management](#patching-and-vulnerability-management)
 - [What this bought](#what-this-bought)
@@ -86,6 +87,22 @@ How it is handled here:
 - The proper fix for ports that must be published on a routable interface is a
   `DOCKER-USER` iptables chain; that is a planned refinement rather than a
   current dependency, because nothing sensitive is published beyond `localhost`.
+
+## When hardening bit back: container to host
+
+Locking `11434` to the tailnet CIDR had a side effect I had to debug later: a container could no longer reach Ollama on the host.
+
+- **Symptom.** Open WebUI showed zero models. The Ollama service was healthy with models loaded, and Open WebUI pointed at `host.docker.internal:11434`, so the config looked correct.
+- **Cause.** Open WebUI runs on a custom Docker bridge network, not the default one. When it dialed `host.docker.internal` (the host gateway), the source address was that custom Docker subnet (a `172.x` range), which was not in the UFW allowlist for `11434` - only the tailnet CIDR was. UFW dropped it, so the connection timed out. A timeout, not a refusal, is the tell for a firewall drop rather than a closed port.
+- **Fix.** Allow the Docker bridge range to reach the port, alongside the tailnet:
+
+```
+ufw allow from 172.16.0.0/12 to any port 11434 proto tcp   # docker bridges -> Ollama
+```
+
+`172.16.0.0/12` covers every Docker bridge subnet, so it survives new networks being created, and it does not widen public exposure - only on-host containers sit in that range.
+
+Lesson: tailnet-scoping a host service is good hardening, but anything reached from inside Docker arrives from a Docker subnet, not the tailnet, so the allowlist has to cover both. The cleaner long-term answer is to put Ollama and its consumers on a shared Docker network, or bind Ollama to the bridge and skip the host-gateway hop.
 
 ## fail2ban
 

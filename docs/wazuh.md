@@ -46,6 +46,8 @@ graph TB
 
 ## Manager and dashboard
 
+![Wazuh dashboard: agents summary and the last-24h alert severity breakdown](../assets/wazuh-dashboard.png)
+
 - The manager runs as a Docker stack on the home server. Because it
   is containerized, config edits and restarts go through Docker, not `systemctl`:
   copy the file out, edit, copy it back, `docker restart` the manager container.
